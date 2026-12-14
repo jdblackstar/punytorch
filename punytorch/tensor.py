@@ -37,6 +37,12 @@ class Tensor:
             self.data = data
         else:
             self.data = np.array(data)
+        if requires_grad and not np.issubdtype(self.data.dtype, np.floating):
+            # Gradients are fractional, so they cannot live in an integer or boolean tensor.
+            raise TypeError(
+                f"Only floating point tensors can require gradients, got dtype {self.data.dtype}. "
+                "Pass float data, such as [1.0, 2.0], or call .float() first."
+            )
         self.requires_grad = requires_grad
         # backward() creates the gradient, as float64, the first time it reaches this tensor.
         self.grad = None

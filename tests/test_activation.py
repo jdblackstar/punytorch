@@ -7,7 +7,7 @@ from punytorch.tensor import Tensor
 @pytest.mark.gpt
 @pytest.mark.mnist
 def test_ReLU():
-    x = Tensor(np.array([-2, -1, 0, 1, 2]), requires_grad=True)
+    x = Tensor(np.array([-2.0, -1.0, 0.0, 1.0, 2.0]), requires_grad=True)
     y = x.relu()
     assert np.all(y.data == np.array([0, 0, 0, 1, 2]))
     y.backward(np.ones_like(x.data))
@@ -16,7 +16,7 @@ def test_ReLU():
 
 @pytest.mark.gpt
 def test_Sigmoid():
-    x = Tensor(np.array([0, 1, 2, 3, 4, 5]), requires_grad=True)
+    x = Tensor(np.array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0]), requires_grad=True)
     y = x.sigmoid()
     assert np.allclose(y.data, 1 / (1 + np.exp(-x.data)))
     y.backward()

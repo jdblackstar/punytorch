@@ -66,6 +66,15 @@ def test_second_backward_through_a_freed_graph_raises():
     np.testing.assert_allclose(x.grad, [6.0, 6.0])
 
 
+@pytest.mark.parametrize("data", [[1, 2, 3], np.array([1, 2], dtype=np.int64), [True, False]])
+def test_non_float_tensors_cannot_require_grad(data):
+    with pytest.raises(TypeError, match="floating point"):
+        Tensor(data, requires_grad=True)
+
+    # Without requires_grad they are still allowed, such as index tensors.
+    assert not Tensor(data).requires_grad
+
+
 def test_backward_runs_each_operation_once_when_outputs_are_reused():
     calls = []
 
@@ -256,8 +265,8 @@ def test_long_returns_detached_int64_tensor():
     assert y.grad is None
 
 
-def test_long_detaches_existing_int64_tensor():
-    x = Tensor(np.array([1, 2], dtype=np.int64), requires_grad=True)
+def test_long_returns_new_tensor_for_int64_input():
+    x = Tensor(np.array([1, 2], dtype=np.int64))
 
     y = x.long()
 
