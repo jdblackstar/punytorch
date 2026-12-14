@@ -33,6 +33,8 @@ class Function:
         self.args = args
         # Set by Tensor.backward once it has used this node, so the inputs can be freed.
         self.freed = False
+        # Tensor versions at forward time; backward checks them against the current ones.
+        self.versions = tuple(getattr(arg, "_version", None) for arg in args)
 
     def apply(self, *args):
         """
