@@ -46,6 +46,26 @@ def test_backward_stores_gradients_only_on_leaf_tensors():
     np.testing.assert_allclose(x.grad, [8.0, 16.0, 24.0])
 
 
+def test_second_backward_through_a_freed_graph_raises():
+    x = Tensor([1.0, 2.0], requires_grad=True)
+    h = x * 3.0
+    y = h.sum()
+    y.backward()
+
+    with pytest.raises(RuntimeError, match="second time"):
+        y.backward()
+    # A new loss that reuses part of the freed graph also raises.
+    with pytest.raises(RuntimeError, match="second time"):
+        (h * 2.0).sum().backward()
+
+    assert x.grad is not None
+    np.testing.assert_allclose(x.grad, [3.0, 3.0])
+
+    # Rebuilding the graph from the leaf works and accumulates as usual.
+    (x * 3.0).sum().backward()
+    np.testing.assert_allclose(x.grad, [6.0, 6.0])
+
+
 def test_backward_runs_each_operation_once_when_outputs_are_reused():
     calls = []
 

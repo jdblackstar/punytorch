@@ -31,6 +31,8 @@ class Function:
     def __init__(self, op, *args):
         self.op = op
         self.args = args
+        # Set by Tensor.backward once it has used this node, so the inputs can be freed.
+        self.freed = False
 
     def apply(self, *args):
         """
