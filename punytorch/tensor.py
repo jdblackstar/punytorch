@@ -158,22 +158,43 @@ class Tensor:
     def backward(self, grad=None):
         if grad is None:
             grad = np.ones_like(self.data, dtype=np.float64)
-        else:
-            grad = Tensor._match_grad_shape(grad, self.data.shape)
 
-        stack = [(self, grad)]
+        # Sort the graph so that each tensor comes after every tensor computed from it.
+        # Walking that order backward runs each operation's backward exactly once, with
+        # the gradients from all of its uses already summed.
+        order = []
+        visited = set()
+        stack = [(self, False)]
         while stack:
-            tensor, grad = stack.pop()
-            grad_data = Tensor._match_grad_shape(grad, tensor.data.shape)
+            tensor, inputs_ordered = stack.pop()
+            if inputs_ordered:
+                order.append(tensor)
+                continue
+            if id(tensor) in visited:
+                continue
+            visited.add(id(tensor))
+            stack.append((tensor, True))
+            if tensor.context is not None:
+                for arg in tensor.context.args:
+                    if isinstance(arg, Tensor) and arg.requires_grad:
+                        stack.append((arg, False))
+
+        grads = {id(self): Tensor._match_grad_shape(grad, self.data.shape)}
+        for tensor in reversed(order):
+            grad_data = grads.pop(id(tensor), None)
+            if grad_data is None:
+                continue
             if tensor.requires_grad:
                 if tensor.grad is None:
                     tensor.grad = np.zeros_like(tensor.data, dtype=np.float64)
                 tensor.grad += grad_data
             if tensor.context is not None:
-                grads = tensor.context.op.backward(tensor.context, grad_data)
-                for arg, grad_arg in zip(tensor.context.args, grads):
+                arg_grads = tensor.context.op.backward(tensor.context, grad_data)
+                for arg, grad_arg in zip(tensor.context.args, arg_grads):
                     if isinstance(arg, Tensor) and arg.requires_grad and grad_arg is not None:
-                        stack.append((arg, grad_arg))
+                        grad_arg = Tensor._match_grad_shape(grad_arg, arg.data.shape)
+                        # Never add in place: grad_arg may be a view of another tensor's gradient.
+                        grads[id(arg)] = grads[id(arg)] + grad_arg if id(arg) in grads else grad_arg
 
     @staticmethod
     def ensure_tensor(data):

@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from punytorch.ops import Function, Operation
 from punytorch.tensor import Tensor
 
 
@@ -31,6 +32,35 @@ def test_backpropagation():
     """
     assert np.allclose(y.grad, [2.0, 3.0, 4.0])
     assert np.allclose(x.grad, [4.0, 5.0, 6.0])
+
+
+def test_backward_runs_each_operation_once_when_outputs_are_reused():
+    calls = []
+
+    class CountedIdentity(Operation):
+        @staticmethod
+        def forward(x):
+            return x
+
+        @staticmethod
+        def backward(context, grad):
+            calls.append(context)
+            return (grad,)
+
+    # Each layer reuses its output twice, like a residual connection, so the
+    # graph has 2**depth paths from y back to x.
+    depth = 12
+    x = Tensor([1.0], requires_grad=True)
+    y = x
+    for _ in range(depth):
+        h = Tensor(CountedIdentity.forward(y.data), requires_grad=True)
+        h.context = Function(CountedIdentity, y)
+        y = h + h
+    y.backward()
+
+    assert len(calls) == depth
+    assert x.grad is not None
+    np.testing.assert_allclose(x.grad, [2.0**depth])
 
 
 def test_getitem_slice_backward_scatter():
