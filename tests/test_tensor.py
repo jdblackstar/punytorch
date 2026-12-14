@@ -75,6 +75,28 @@ def test_non_float_tensors_cannot_require_grad(data):
     assert not Tensor(data).requires_grad
 
 
+def test_backward_raises_when_an_input_changed_after_forward():
+    x = Tensor([2.0], requires_grad=True)
+    w = Tensor([5.0], requires_grad=True)
+    y = x * w
+    # d(x * w)/dx is w as it was in the forward pass, 5. Backward must not silently use 4.
+    w.data -= 1.0
+    with pytest.raises(RuntimeError, match="modified"):
+        y.backward()
+
+    y = x * w
+    w.data = np.array([7.0])
+    with pytest.raises(RuntimeError, match="modified"):
+        y.backward()
+
+    # Changing data after backward, as an optimizer step does, is fine.
+    y = x * w
+    y.backward()
+    w.data -= 1.0
+    assert x.grad is not None
+    np.testing.assert_allclose(x.grad, [7.0])
+
+
 def test_backward_runs_each_operation_once_when_outputs_are_reused():
     calls = []
 

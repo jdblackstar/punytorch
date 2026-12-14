@@ -31,6 +31,7 @@ class Tensor:
     _compute_grad = True
 
     def __init__(self, data, requires_grad=False):
+        self._version = 0
         if isinstance(data, Tensor):
             self.data = data.data.copy()
         elif isinstance(data, np.ndarray):
@@ -48,6 +49,18 @@ class Tensor:
         self.grad = None
         self.dtype = self.data.dtype
         self.context = None
+
+    @property
+    def data(self):
+        return self._data
+
+    @data.setter
+    def data(self, value):
+        # Every assignment, including `t.data -= x`, counts as a change, so backward can tell
+        # when an operation's input changed after the forward pass. Item assignment such as
+        # `t.data[0] = x` changes the array without going through here and is not detected.
+        self._data = value
+        self._version += 1
 
     @staticmethod
     def _should_track(*values):
@@ -201,6 +214,13 @@ class Tensor:
                     tensor.grad = np.zeros_like(tensor.data, dtype=np.float64)
                 tensor.grad += grad_data
             if tensor.context is not None:
+                for arg, version in zip(tensor.context.args, tensor.context.versions):
+                    if isinstance(arg, Tensor) and arg._version != version:
+                        raise RuntimeError(
+                            f"An input of {tensor.context.op.__name__} was modified after the forward pass, "
+                            "so its gradient would use the new values. Run the forward pass again after "
+                            "changing tensor data."
+                        )
                 arg_grads = tensor.context.op.backward(tensor.context, grad_data)
                 for arg, grad_arg in zip(tensor.context.args, arg_grads):
                     if isinstance(arg, Tensor) and arg.requires_grad and grad_arg is not None:
