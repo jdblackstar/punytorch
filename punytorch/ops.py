@@ -203,10 +203,14 @@ class Pow(Operation):
         """
         x, y = context.args
         grad_data = np.asarray(grad, dtype=np.float64)
-        result = x.data**y.data
-        grad_x = grad_data * y.data * (x.data ** (y.data - 1))
-        grad_y = grad_data * result * np.log(x.data)
-        return _unbroadcast(grad_x, x.data.shape), _unbroadcast(grad_y, y.data.shape)
+        # Compute each gradient only when it is needed: log(x) is undefined for x <= 0,
+        # so x**2 with a negative x must not compute the exponent's gradient.
+        grad_x = grad_y = None
+        if x.requires_grad:
+            grad_x = _unbroadcast(grad_data * y.data * (x.data ** (y.data - 1)), x.data.shape)
+        if y.requires_grad:
+            grad_y = _unbroadcast(grad_data * (x.data**y.data) * np.log(x.data), y.data.shape)
+        return grad_x, grad_y
 
 
 class MatMul(Operation):

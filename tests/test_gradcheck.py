@@ -126,6 +126,13 @@ def test_elementwise_scalar_operand_gradcheck(fn, inputs, upstream):
     assert_gradcheck(fn, inputs, upstream=upstream)
 
 
+def test_pow_with_constant_exponent_skips_exponent_gradient():
+    # d(x**y)/dy needs log(x), which is undefined for x <= 0. A constant exponent
+    # needs no gradient, so negative and zero bases must not hit that log.
+    with np.errstate(all="raise"):
+        assert_gradcheck(lambda x: x**2, ([-2.0, 0.0, 3.0],), upstream=[0.25, -1.0, 2.0])
+
+
 def test_matmul_gradcheck():
     assert_gradcheck(
         lambda x, y: x @ y,
