@@ -138,6 +138,31 @@ def test_matmul_gradcheck():
 
 
 @pytest.mark.parametrize(
+    ("inputs", "upstream"),
+    [
+        # matrix @ vector
+        (([[1.0, -2.0, 0.5], [0.25, 1.5, -1.0]], [0.5, -1.0, 2.0]), [0.5, -1.5]),
+        # vector @ matrix
+        (([1.0, -2.0, 0.5], [[0.5, -1.0], [2.0, 0.75], [-1.5, 1.25]]), [0.5, -1.5]),
+        # vector @ vector
+        (([1.0, -2.0, 0.5], [0.5, -1.0, 2.0]), None),
+        # batched matrix @ vector
+        (
+            ([[[1.0, -2.0], [0.5, 0.25]], [[1.5, -1.0], [2.0, 0.75]]], [0.5, -1.5]),
+            [[0.5, -1.0], [1.5, 0.25]],
+        ),
+        # vector @ batched matrix
+        (
+            ([0.5, -1.5], [[[1.0, -2.0], [0.5, 0.25]], [[1.5, -1.0], [2.0, 0.75]]]),
+            [[0.5, -1.0], [1.5, 0.25]],
+        ),
+    ],
+)
+def test_matmul_with_vector_operand_gradcheck(inputs, upstream):
+    assert_gradcheck(lambda x, y: x @ y, inputs, upstream=upstream)
+
+
+@pytest.mark.parametrize(
     ("fn", "inputs"),
     [
         (lambda x: x.sum(), ([[1.0, -2.0, 0.5], [3.0, -1.5, 2.0]],)),
