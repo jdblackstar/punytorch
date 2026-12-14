@@ -225,37 +225,10 @@ class Linear(Module):
         Returns:
             Tensor: The output of the linear transformation.
         """
-        self.input = x
         x = x @ self.weight.T
         if self.bias is not None:
             x = x + self.bias
         return x
-
-    def backward(self, grad: Tensor) -> Tensor:
-        """
-        Computes the backward pass of the Linear module for backpropagation.
-
-        Args:
-            grad (Tensor): The gradient of the loss with respect to the output of this module.
-
-        Returns:
-            Tensor: The gradient of the loss with respect to the input of this module.
-        """
-        # Compute the gradient with respect to the input
-        grad_input = grad @ self.weight.data
-
-        # Compute the gradient with respect to the weights
-        grad_weight = self.input.T @ grad
-
-        # Compute the gradient with respect to the bias
-        grad_bias = np.sum(grad, axis=0)
-
-        # Store the gradients in the .grad attributes of the weights and bias
-        self.weight.grad = grad_weight
-        if self.bias is not None:
-            self.bias.grad = grad_bias
-
-        return grad_input
 
 
 class Embedding(Module):
@@ -295,25 +268,6 @@ class Embedding(Module):
         """
         return self.weight[x]
 
-    def backward(self, grad: Tensor) -> Tensor:
-        """
-        Computes the backward pass of the Embedding module for backpropagation.
-
-        Args:
-            grad (Tensor): The gradient of the loss with respect to the output of this module.
-
-        Returns:
-            Tensor: The gradient of the loss with respect to the input of this module.
-        """
-        # Compute the gradient with respect to the weights
-        grad_weight = np.zeros_like(self.weight.data)
-        np.add.at(grad_weight, self.input, grad)
-
-        # Store the gradients in the .grad attributes of the weights
-        self.weight.grad = grad_weight
-
-        return grad
-
 
 class ModuleList(Module, list):
     """
@@ -342,16 +296,6 @@ class ModuleList(Module, list):
             module (Module): Module to append.
         """
         super().append(module)
-
-    def __setitem__(self, i: int, module: Module):
-        """
-        Sets the module at the given index.
-
-        Args:
-            i (int): Index to set the module at.
-            module (Module): Module to set.
-        """
-        return super().__setitem__(i, module)
 
     def parameters(self):
         """

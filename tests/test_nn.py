@@ -35,6 +35,7 @@ def test_parameters_are_in_deterministic_traversal_order_without_duplicates():
 def test_state_dict_round_trips_nested_module_list_dotted_keys():
     source = NestedModel()
     source.first.weight.data = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+    assert source.first.bias is not None
     source.first.bias.data = np.array([7.0, 8.0, 9.0])
     source.layers[0].weight.data = np.array([[10.0, 11.0, 12.0], [13.0, 14.0, 15.0]])
     source.layers[0].bias.data = np.array([16.0, 17.0])
@@ -107,7 +108,7 @@ def test_optimizers_accept_array_and_tensor_grads(optimizer_factory, grad):
 
 def test_zero_grad_handles_tensor_grad_and_materializes_array():
     param = Parameter(np.array([1.0, -2.0]))
-    param.grad = Tensor(np.array([0.25, -0.5]))
+    param.grad = Tensor(np.array([0.25, -0.5]))  # ty: ignore[invalid-assignment]
     optimizer = SGD((item for item in [param]), lr=0.1)
 
     optimizer.zero_grad()

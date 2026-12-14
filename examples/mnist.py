@@ -54,13 +54,13 @@ def test(model: Network, test_images: Tensor, test_labels: Tensor):
     pred_indices = np.argmax(preds.data, axis=-1)
 
     # Convert one-hot encoded labels to class indices
-    test_labels = np.argmax(Tensor.data_to_numpy(test_labels.data), axis=-1)
+    label_indices = np.argmax(Tensor.data_to_numpy(test_labels.data), axis=-1)
 
     correct = 0
-    for p, t in zip(pred_indices.reshape(-1), test_labels.reshape(-1)):
+    for p, t in zip(pred_indices.reshape(-1), label_indices.reshape(-1)):
         if p == t:
             correct += 1
-    accuracy = correct / len(test_labels)
+    accuracy = correct / len(label_indices)
     print(f"Test accuracy: {accuracy:.2%}")
 
 
@@ -116,9 +116,7 @@ def _debug_grad_flow(model: Module) -> None:
                     grad_mean = np.mean(layer.weight.grad)
                     grad_std = np.std(layer.weight.grad)
                     grad_max = np.max(np.abs(layer.weight.grad))
-                    print(
-                        f"  weight grad mean: {grad_mean:.6f} | std: {grad_std:.6f} | max_abs: {grad_max:.6f}"
-                    )
+                    print(f"  weight grad mean: {grad_mean:.6f} | std: {grad_std:.6f} | max_abs: {grad_max:.6f}")
                     print(f"  weight grad shape: {layer.weight.grad.shape}")
                 else:
                     print("  weight grad: None")
@@ -132,9 +130,7 @@ def _debug_grad_flow(model: Module) -> None:
                         grad_mean = np.mean(layer.bias.grad)
                         grad_std = np.std(layer.bias.grad)
                         grad_max = np.max(np.abs(layer.bias.grad))
-                        print(
-                            f"  bias grad mean: {grad_mean:.6f} | std: {grad_std:.6f} | max_abs: {grad_max:.6f}"
-                        )
+                        print(f"  bias grad mean: {grad_mean:.6f} | std: {grad_std:.6f} | max_abs: {grad_max:.6f}")
                         print(f"  bias grad shape: {layer.bias.grad.shape}")
                     else:
                         print("  bias grad: None")
@@ -158,16 +154,10 @@ if __name__ == "__main__":
     print(f"Train labels one-hot encoded: {is_one_hot(train_labels)}")
     print(f"Test labels one-hot encoded: {is_one_hot(test_labels)}")
 
-    train_labels, test_labels = map(
-        lambda x: Tensor(x, requires_grad=True), [train_labels, test_labels]
-    )
+    train_labels, test_labels = (Tensor(x, requires_grad=True) for x in [train_labels, test_labels])
 
-    train_images = Tensor(
-        train_images.reshape(-1, 28 * 28) / 255, requires_grad=True
-    ).float()
-    test_images = Tensor(
-        test_images.reshape(-1, 28 * 28) / 255, requires_grad=True
-    ).float()
+    train_images = Tensor(train_images.reshape(-1, 28 * 28) / 255, requires_grad=True).float()
+    test_images = Tensor(test_images.reshape(-1, 28 * 28) / 255, requires_grad=True).float()
 
     model = Network()
     optimizer = Adam(model.parameters(), lr=LR)

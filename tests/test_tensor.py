@@ -39,6 +39,7 @@ def test_getitem_slice_backward_scatter():
     y = (x[2:5] * Tensor([1.0, 2.0, 3.0])).sum()
     y.backward()
 
+    assert x.grad is not None
     np.testing.assert_allclose(x.grad, [0.0, 0.0, 1.0, 2.0, 3.0, 0.0])
 
 
@@ -48,6 +49,7 @@ def test_getitem_repeated_index_backward_accumulates():
     y = x[[1, 1, 3]].sum()
     y.backward()
 
+    assert x.grad is not None
     np.testing.assert_allclose(x.grad, [0.0, 2.0, 0.0, 1.0])
 
 
@@ -76,6 +78,7 @@ def test_gather_matches_indexing_and_backpropagates():
 
     gathered.sum().backward()
 
+    assert weights.grad is not None
     np.testing.assert_allclose(
         weights.grad,
         [
@@ -92,6 +95,7 @@ def test_abs_backward_uses_sign_subgradient():
     y = abs(x).sum()
     y.backward()
 
+    assert x.grad is not None
     np.testing.assert_allclose(x.grad, [-1.0, 0.0, 1.0])
 
 
@@ -102,7 +106,9 @@ def test_stack_backward_propagates_to_sources():
     z = Tensor.stack([x, y]).sum()
     z.backward()
 
+    assert x.grad is not None
     np.testing.assert_allclose(x.grad, [1.0, 1.0])
+    assert y.grad is not None
     np.testing.assert_allclose(y.grad, [1.0, 1.0])
 
 
@@ -113,7 +119,9 @@ def test_stack_backward_respects_axis():
     z = (Tensor.stack([x, y], axis=-1) * Tensor([[1.0, 3.0], [2.0, 4.0]])).sum()
     z.backward()
 
+    assert x.grad is not None
     np.testing.assert_allclose(x.grad, [1.0, 2.0])
+    assert y.grad is not None
     np.testing.assert_allclose(y.grad, [3.0, 4.0])
 
 
@@ -124,7 +132,9 @@ def test_cat_backward_propagates_to_sources():
     z = Tensor.cat([x, y]).sum()
     z.backward()
 
+    assert x.grad is not None
     np.testing.assert_allclose(x.grad, [1.0, 1.0])
+    assert y.grad is not None
     np.testing.assert_allclose(y.grad, [1.0, 1.0])
 
 
@@ -135,7 +145,9 @@ def test_cat_backward_respects_dim():
     z = (Tensor.cat([x, y], dim=-1) * Tensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])).sum()
     z.backward()
 
+    assert x.grad is not None
     np.testing.assert_allclose(x.grad, [[1.0], [4.0]])
+    assert y.grad is not None
     np.testing.assert_allclose(y.grad, [[2.0, 3.0], [5.0, 6.0]])
 
 
@@ -156,6 +168,7 @@ def test_float_cast_backpropagates_when_grad_enabled():
     y = (x.float() * Tensor([2.0, 3.0])).sum()
     y.backward()
 
+    assert x.grad is not None
     np.testing.assert_allclose(x.grad, [2.0, 3.0])
 
 

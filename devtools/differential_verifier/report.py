@@ -94,7 +94,7 @@ def render_replay_success(scenario: Scenario, result: RunResult) -> str:
         counts[comparison.kind] = counts.get(comparison.kind, 0) + 1
     checks = " ".join(f"{key}={counts[key]}" for key in sorted(counts))
     return (
-        f"PASS replay scenario={scenario.scenario_id} seed={scenario.seed} " f"case={scenario.case_index} {checks}"
+        f"PASS replay scenario={scenario.scenario_id} seed={scenario.seed} case={scenario.case_index} {checks}"
     ).rstrip()
 
 

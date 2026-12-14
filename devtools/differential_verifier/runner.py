@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 import time
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Iterable
 
 import numpy as np
 
@@ -145,7 +145,8 @@ def verify_scenario(
         candidate_execution = candidate.execute(scenario)
     except (InvalidScenario, UnsupportedFeature) as error:
         return RunResult(scenario.scenario_id, Outcome.CANDIDATE_ERROR, message=str(error))
-    except Exception as error:  # Candidate exceptions are evidence, not verifier crashes.
+    # Candidate exceptions are evidence, not verifier crashes.
+    except Exception as error:  # noqa: BLE001
         return RunResult(
             scenario.scenario_id,
             Outcome.CANDIDATE_ERROR,
@@ -190,7 +191,7 @@ def verify_scenario(
                     observed=candidate_execution.gradients[input_spec.name],
                     atol=scenario.tolerances.gradient_atol,
                     rtol=scenario.tolerances.gradient_rtol,
-                    detail=("central finite differences; " f"base_step={scenario.tolerances.finite_difference_step:g}"),
+                    detail=(f"central finite differences; base_step={scenario.tolerances.finite_difference_step:g}"),
                 )
             )
         comparisons.extend(run_metamorphic_checks(scenario))
@@ -215,7 +216,7 @@ def verify_scenario(
             comparisons=tuple(comparisons),
             message=str(error),
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return RunResult(
             scenario.scenario_id,
             Outcome.CANDIDATE_ERROR,

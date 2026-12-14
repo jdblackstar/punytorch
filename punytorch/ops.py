@@ -1,3 +1,5 @@
+from typing import Any
+
 import numpy as np
 
 
@@ -51,7 +53,7 @@ class Operation:
       array and returns one gradient array, or None, per forward argument.
     """
 
-    def forward(self, *args):
+    def forward(self, *args: Any, **kwargs: Any) -> Any:
         raise NotImplementedError
 
     def backward(self, context, grad):

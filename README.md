@@ -25,6 +25,20 @@ only 1, and barely
 
 punytorch is blind
 
+# Development
+
+PunyTorch uses [uv](https://docs.astral.sh/uv/), [ruff](https://docs.astral.sh/ruff/), and
+[ty](https://docs.astral.sh/ty/):
+
+```bash
+uv run ruff check --fix .   # lint
+uv run ruff format .        # format
+uv run ty check             # type check
+uv run pytest               # test
+```
+
+Run `uvx pre-commit install` once to run ruff and ty on every commit.
+
 # Development verification
 
 PunyTorch includes a deterministic NumPy differential verifier for small

@@ -12,6 +12,8 @@ from devtools.differential_verifier.generator import INITIAL_OPERATIONS, generat
 from devtools.differential_verifier.models import NodeSpec, Scenario, ValueDomain, scenario_from_json
 from devtools.differential_verifier.reference import (
     SUPPORTED_OPERATIONS as REFERENCE_OPERATIONS,
+)
+from devtools.differential_verifier.reference import (
     ReferenceEvaluator,
 )
 

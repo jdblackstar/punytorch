@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Mapping
 
 import numpy as np
 
@@ -59,7 +59,8 @@ def _keepdims(params: dict) -> bool:
 def _stable_logsumexp(value: np.ndarray, axis=None, keepdims: bool = False) -> np.ndarray:
     # Use NumPy's pairwise log-add-exp reduction so this oracle does not repeat
     # PunyTorch's max-shift implementation.
-    return np.logaddexp.reduce(value, axis=axis, keepdims=keepdims)
+    # NumPy's stubs only type keepdims as a literal True or False.
+    return np.logaddexp.reduce(value, axis=axis, keepdims=keepdims)  # ty: ignore[invalid-argument-type]
 
 
 def _ensure_arity(node: NodeSpec, expected: int | tuple[int, ...]) -> None:

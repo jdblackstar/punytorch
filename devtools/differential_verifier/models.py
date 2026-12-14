@@ -47,7 +47,7 @@ class ValueDomain:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "ValueDomain":
+    def from_dict(cls, data: dict[str, Any]) -> ValueDomain:
         try:
             return cls(
                 kind=str(data["kind"]),
@@ -101,7 +101,7 @@ class InputSpec:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "InputSpec":
+    def from_dict(cls, data: dict[str, Any]) -> InputSpec:
         try:
             shape = tuple(int(size) for size in data["shape"])
             return cls(
@@ -150,7 +150,7 @@ class NodeSpec:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "NodeSpec":
+    def from_dict(cls, data: dict[str, Any]) -> NodeSpec:
         try:
             return cls(
                 name=str(data["name"]),
@@ -175,7 +175,7 @@ class LossSpec:
         return data
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "LossSpec":
+    def from_dict(cls, data: dict[str, Any]) -> LossSpec:
         try:
             return cls(op=str(data["op"]), input=str(data["input"]), weights=data.get("weights"))
         except (KeyError, TypeError, ValueError) as error:
@@ -200,7 +200,7 @@ class Tolerances:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "Tolerances":
+    def from_dict(cls, data: dict[str, Any]) -> Tolerances:
         try:
             result = cls(
                 forward_atol=float(data["forward_atol"]),
@@ -229,7 +229,7 @@ class MetamorphicSpec:
         return {"kind": self.kind, "input": self.input, "params": _plain(self.params)}
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "MetamorphicSpec":
+    def from_dict(cls, data: dict[str, Any]) -> MetamorphicSpec:
         try:
             return cls(
                 kind=str(data["kind"]),
@@ -274,7 +274,7 @@ class Scenario:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "Scenario":
+    def from_dict(cls, data: dict[str, Any]) -> Scenario:
         try:
             scenario = cls(
                 schema_version=int(data["schema_version"]),

@@ -2,10 +2,9 @@ import numpy as np
 import pytest
 
 from punytorch.losses import (
-    MSELoss,
-    CrossEntropyLoss,
     BinaryCrossEntropyLoss,
     CategoricalCrossEntropyLoss,
+    MSELoss,
 )
 from punytorch.ops import Function
 from punytorch.tensor import Tensor

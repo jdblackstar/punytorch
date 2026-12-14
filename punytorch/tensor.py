@@ -79,7 +79,7 @@ class Tensor:
 
     @property
     def T(self):
-        from punytorch.ops import Transpose, Function
+        from punytorch.ops import Function, Transpose
 
         track = Tensor._should_track(self)
         result = Tensor(Transpose.forward(self.data), requires_grad=track)
@@ -226,7 +226,7 @@ class Tensor:
         if isinstance(shape[0], tuple):
             shape = shape[0]
         curr = self.prod(self.shape)
-        target = self.prod((s for s in shape if s != -1))
+        target = self.prod(s for s in shape if s != -1)
         shape = tuple(curr // target if s == -1 else s for s in shape)
 
         track = Tensor._should_track(self)
@@ -304,7 +304,7 @@ class Tensor:
     BINARY OPS
     """
 
-    def __add__(self, other) -> "Tensor":
+    def __add__(self, other) -> Tensor:
         other = Tensor.ensure_tensor(other)
         track = Tensor._should_track(self, other)
         result = Tensor(Add.forward(self.data, other.data), requires_grad=track)
@@ -312,7 +312,7 @@ class Tensor:
             result.context = Function(Add, self, other)
         return result
 
-    def __sub__(self, other) -> "Tensor":
+    def __sub__(self, other) -> Tensor:
         other = Tensor.ensure_tensor(other)
         track = Tensor._should_track(self, other)
         result = Tensor(Sub.forward(self.data, other.data), requires_grad=track)
@@ -320,7 +320,7 @@ class Tensor:
             result.context = Function(Sub, self, other)
         return result
 
-    def __mul__(self, other) -> "Tensor":
+    def __mul__(self, other) -> Tensor:
         other = Tensor.ensure_tensor(other)
         track = Tensor._should_track(self, other)
         result = Tensor(Mul.forward(self.data, other.data), requires_grad=track)
@@ -328,7 +328,7 @@ class Tensor:
             result.context = Function(Mul, self, other)
         return result
 
-    def __truediv__(self, other) -> "Tensor":
+    def __truediv__(self, other) -> Tensor:
         other = Tensor.ensure_tensor(other)
         track = Tensor._should_track(self, other)
         result = Tensor(TrueDiv.forward(self.data, other.data), requires_grad=track)
@@ -336,7 +336,7 @@ class Tensor:
             result.context = Function(TrueDiv, self, other)
         return result
 
-    def __mod__(self, other) -> "Tensor":
+    def __mod__(self, other) -> Tensor:
         other = Tensor.ensure_tensor(other)
         track = Tensor._should_track(self, other)
         result = Tensor(Mod.forward(self.data, other.data), requires_grad=track)
@@ -344,7 +344,7 @@ class Tensor:
             result.context = Function(Mod, self, other)
         return result
 
-    def __pow__(self, other) -> "Tensor":
+    def __pow__(self, other) -> Tensor:
         other = Tensor.ensure_tensor(other)
         track = Tensor._should_track(self, other)
         result = Tensor(Pow.forward(self.data, other.data), requires_grad=track)
@@ -361,21 +361,21 @@ class Tensor:
         return result
 
     # Right-hand operators for scalar operations
-    def __radd__(self, other) -> "Tensor":
+    def __radd__(self, other) -> Tensor:
         return self.__add__(other)
 
-    def __rmul__(self, other) -> "Tensor":
+    def __rmul__(self, other) -> Tensor:
         return self.__mul__(other)
 
-    def __rsub__(self, other) -> "Tensor":
+    def __rsub__(self, other) -> Tensor:
         other = Tensor.ensure_tensor(other)
         return other.__sub__(self)
 
-    def __rtruediv__(self, other) -> "Tensor":
+    def __rtruediv__(self, other) -> Tensor:
         other = Tensor.ensure_tensor(other)
         return other.__truediv__(self)
 
-    def __rpow__(self, other) -> "Tensor":
+    def __rpow__(self, other) -> Tensor:
         other = Tensor.ensure_tensor(other)
         return other.__pow__(self)
 
@@ -383,17 +383,17 @@ class Tensor:
     UNARY OPS
     """
 
-    def __abs__(self) -> "Tensor":
+    def __abs__(self) -> Tensor:
         track = Tensor._should_track(self)
         result = Tensor(Abs.forward(self.data), requires_grad=track)
         if track:
             result.context = Function(Abs, self)
         return result
 
-    def __neg__(self) -> "Tensor":
+    def __neg__(self) -> Tensor:
         return self * -1
 
-    def __invert__(self) -> "Tensor":
+    def __invert__(self) -> Tensor:
         return Tensor(~self.data)
 
     def __repr__(self) -> str:

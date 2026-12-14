@@ -9,6 +9,7 @@ class TinyClassifier(Module):
     def __init__(self):
         self.linear = Linear(2, 2)
         self.linear.weight.data = np.array([[0.1, -0.2], [-0.1, 0.2]], dtype=np.float64)
+        assert self.linear.bias is not None
         self.linear.bias.data = np.zeros(2, dtype=np.float64)
 
     def forward(self, x):
