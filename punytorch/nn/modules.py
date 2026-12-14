@@ -18,6 +18,9 @@ class Module:
     a tree structure. You can assign the submodules as regular attributes.
     """
 
+    # Class-level default, so subclasses that skip Module.__init__ still have it.
+    training = True
+
     def __call__(self, *args, **kwargs) -> Tensor:
         """
         Makes the instance callable like a function and directs the arguments to the forward method.
@@ -166,17 +169,32 @@ class Module:
 
     def eval(self):
         """
-        Sets the module in evaluation mode.
-        """
-        for p in self.parameters():
-            p.requires_grad = False
+        Sets the module and its submodules to evaluation mode.
 
-    def train(self):
+        This only sets `training`, which layers such as dropout read. It does not stop
+        gradient tracking; wrap inference in `Tensor.no_grad()` for that.
+
+        Returns:
+            Module: self
         """
-        Sets the module in training mode.
+        return self.train(False)
+
+    def train(self, mode: bool = True):
         """
-        for p in self.parameters():
-            p.requires_grad = True
+        Sets the module and its submodules to training mode, or to evaluation mode if mode is False.
+
+        Args:
+            mode (bool, optional): True for training mode, False for evaluation mode. Default: True
+
+        Returns:
+            Module: self
+        """
+        self.training = mode
+        children = self if isinstance(self, ModuleList) else self.__dict__.values()
+        for child in children:
+            if isinstance(child, Module):
+                child.train(mode)
+        return self
 
     def forward(self, *args, **kwargs):
         """
