@@ -19,6 +19,20 @@ class SharedParameterModel(NestedModel):
         self.alias = self.first.weight
 
 
+def test_eval_and_train_switch_training_mode_without_freezing_parameters():
+    model = NestedModel()
+    other = NestedModel()
+    modules = [model, model.first, model.layers, *model.layers]
+
+    assert model.eval() is model
+    assert [module.training for module in modules] == [False] * 5
+    assert all(param.requires_grad for param in model.parameters())
+    assert other.training
+
+    assert model.train() is model
+    assert [module.training for module in modules] == [True] * 5
+
+
 def test_parameters_are_in_deterministic_traversal_order_without_duplicates():
     model = SharedParameterModel()
 
