@@ -226,9 +226,22 @@ class MatMul(Operation):
         """
         x, y = context.args
         grad_data = np.asarray(grad, dtype=np.float64)
-        grad_x = grad_data @ np.swapaxes(y.data, -1, -2)
-        grad_y = np.swapaxes(x.data, -1, -2) @ grad_data
-        return _unbroadcast(grad_x, x.data.shape), _unbroadcast(grad_y, y.data.shape)
+
+        # Like NumPy's matmul, treat a 1-D x as a row and a 1-D y as a column, and
+        # restore the dimension that forward dropped from the result.
+        x_data = x.data[np.newaxis, :] if x.data.ndim == 1 else x.data
+        y_data = y.data[:, np.newaxis] if y.data.ndim == 1 else y.data
+        if y.data.ndim == 1:
+            grad_data = grad_data[..., np.newaxis]
+        if x.data.ndim == 1:
+            grad_data = grad_data[..., np.newaxis, :]
+
+        grad_x = grad_data @ np.swapaxes(y_data, -1, -2)
+        grad_y = np.swapaxes(x_data, -1, -2) @ grad_data
+        return (
+            _unbroadcast(grad_x, x_data.shape).reshape(x.data.shape),
+            _unbroadcast(grad_y, y_data.shape).reshape(y.data.shape),
+        )
 
 
 class Tanh(Operation):
