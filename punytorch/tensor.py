@@ -174,6 +174,11 @@ class Tensor:
             visited.add(id(tensor))
             stack.append((tensor, True))
             if tensor.context is not None:
+                if tensor.context.freed:
+                    raise RuntimeError(
+                        "Trying to backward through the graph a second time. backward() frees the graph "
+                        "it used; run the forward pass again to build a new one."
+                    )
                 for arg in tensor.context.args:
                     if isinstance(arg, Tensor) and arg.requires_grad:
                         stack.append((arg, False))
@@ -196,6 +201,14 @@ class Tensor:
                         grad_arg = Tensor._match_grad_shape(grad_arg, arg.data.shape)
                         # Never add in place: grad_arg may be a view of another tensor's gradient.
                         grads[id(arg)] = grads[id(arg)] + grad_arg if id(arg) in grads else grad_arg
+
+        # Free the graph, as PyTorch does: drop each node's references to its inputs, so the
+        # intermediate arrays can be released, and make a second backward through it an error
+        # instead of silently adding the same gradients again.
+        for tensor in order:
+            if tensor.context is not None:
+                tensor.context.args = ()
+                tensor.context.freed = True
 
     @staticmethod
     def ensure_tensor(data):
