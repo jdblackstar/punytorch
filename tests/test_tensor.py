@@ -34,6 +34,18 @@ def test_backpropagation():
     assert np.allclose(x.grad, [4.0, 5.0, 6.0])
 
 
+def test_backward_stores_gradients_only_on_leaf_tensors():
+    x = Tensor([1.0, 2.0, 3.0], requires_grad=True)
+    h = x * 2.0
+    assert h.grad is None
+
+    (h * h).sum().backward()
+
+    assert h.grad is None
+    assert x.grad is not None
+    np.testing.assert_allclose(x.grad, [8.0, 16.0, 24.0])
+
+
 def test_backward_runs_each_operation_once_when_outputs_are_reused():
     calls = []
 

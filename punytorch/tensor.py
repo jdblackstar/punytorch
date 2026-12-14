@@ -38,9 +38,8 @@ class Tensor:
         else:
             self.data = np.array(data)
         self.requires_grad = requires_grad
-        # if requires_grad is True, then we need to initialize the gradient to zeros
-        # and make sure that they're floats, since backprop uses floats
-        self.grad = np.zeros_like(self.data, dtype=np.float64) if requires_grad else None
+        # backward() creates the gradient, as float64, the first time it reaches this tensor.
+        self.grad = None
         self.dtype = self.data.dtype
         self.context = None
 
@@ -184,7 +183,9 @@ class Tensor:
             grad_data = grads.pop(id(tensor), None)
             if grad_data is None:
                 continue
-            if tensor.requires_grad:
+            # Only leaves (tensors no operation produced, such as parameters and inputs) keep
+            # their gradient; an intermediate tensor's gradient is only passed through.
+            if tensor.requires_grad and tensor.context is None:
                 if tensor.grad is None:
                     tensor.grad = np.zeros_like(tensor.data, dtype=np.float64)
                 tensor.grad += grad_data
