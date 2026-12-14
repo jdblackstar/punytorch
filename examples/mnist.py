@@ -154,10 +154,12 @@ if __name__ == "__main__":
     print(f"Train labels one-hot encoded: {is_one_hot(train_labels)}")
     print(f"Test labels one-hot encoded: {is_one_hot(test_labels)}")
 
-    train_labels, test_labels = (Tensor(x, requires_grad=True) for x in [train_labels, test_labels])
+    # The dataset is input, not parameters, so it must not require grad. Otherwise every
+    # batch slice backpropagates into a gradient the size of the whole dataset.
+    train_labels, test_labels = (Tensor(x) for x in [train_labels, test_labels])
 
-    train_images = Tensor(train_images.reshape(-1, 28 * 28) / 255, requires_grad=True).float()
-    test_images = Tensor(test_images.reshape(-1, 28 * 28) / 255, requires_grad=True).float()
+    train_images = Tensor(train_images.reshape(-1, 28 * 28) / 255).float()
+    test_images = Tensor(test_images.reshape(-1, 28 * 28) / 255).float()
 
     model = Network()
     optimizer = Adam(model.parameters(), lr=LR)
