@@ -243,6 +243,47 @@ def test_logsumexp_keepdims_gradcheck():
     )
 
 
+@pytest.mark.parametrize(
+    ("fn", "inputs"),
+    [
+        (
+            lambda pred, target: pred.mse_loss(target),
+            ([[1.2, -0.7, 0.3], [-0.4, 0.9, 1.5]], [[1.0, 0.5, 0.0], [0.0, 1.0, 2.0]]),
+        ),
+        (
+            lambda pred, target: pred.binary_cross_entropy(target),
+            ([[0.9, 0.2, 0.6], [0.3, 0.75, 0.1]], [[1.0, 0.0, 1.0], [0.0, 1.0, 0.0]]),
+        ),
+        (
+            lambda pred, target: pred.categorical_cross_entropy(target),
+            ([[0.7, 0.2, 0.1], [0.1, 0.3, 0.6]], [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
+        ),
+    ],
+)
+def test_loss_method_gradcheck(fn, inputs):
+    assert_gradcheck(fn, inputs, wrt=(0,))
+
+
+def test_loss_methods_match_known_values():
+    pred = Tensor([[0.7, 0.2, 0.1]], requires_grad=True)
+    target = Tensor([[1.0, 0.0, 0.0]])
+
+    # Expected values computed by hand from each formula, not from punytorch.
+    assert np.isclose(pred.mse_loss(target).item(), (0.09 + 0.04 + 0.01) / 3)
+    assert np.isclose(
+        pred.binary_cross_entropy(target).item(),
+        -(np.log(0.7) + np.log(0.8) + np.log(0.9)) / 3,
+    )
+    assert np.isclose(pred.categorical_cross_entropy(target).item(), -np.log(0.7))
+
+    # The targets never get a gradient.
+    grad_target = Tensor([[1.0, 0.0, 0.0]], requires_grad=True)
+    pred.mse_loss(grad_target).backward()
+    assert grad_target.grad is None
+    assert pred.grad is not None
+    np.testing.assert_allclose(pred.grad, [[-0.2, 0.4 / 3, 0.2 / 3]])
+
+
 def test_cross_entropy_2d_logits_gradcheck():
     assert_gradcheck(
         lambda logits, targets: logits.cross_entropy(targets),
