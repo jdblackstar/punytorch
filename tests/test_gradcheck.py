@@ -284,6 +284,45 @@ def test_loss_methods_match_known_values():
     np.testing.assert_allclose(pred.grad, [[-0.2, 0.4 / 3, 0.2 / 3]])
 
 
+def test_loss_leaves_a_target_graph_untouched():
+    source = Tensor([1.0, 0.0], requires_grad=True)
+    target = source * 2.0
+    pred = Tensor([0.5, 0.5], requires_grad=True)
+
+    pred.mse_loss(target).backward()
+    # The loss must not have walked into, or freed, the graph that produced the target.
+    assert source.grad is None
+    target.sum().backward()
+    assert source.grad is not None
+    np.testing.assert_allclose(source.grad, [2.0, 2.0])
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float16])
+def test_probability_losses_stay_finite_for_exact_zero_and_one(dtype):
+    # A float32 sigmoid saturates to exactly 1.0, and 1 - 1e-15 rounds to 1.0 in float32.
+    pred = Tensor(np.array([1.0, 0.0], dtype=dtype), requires_grad=True)
+    target = Tensor([1.0, 0.0])
+    for loss in (pred.binary_cross_entropy(target), pred.categorical_cross_entropy(target)):
+        loss.backward()
+        assert np.isfinite(loss.data)
+        assert pred.grad is not None and np.all(np.isfinite(pred.grad))
+        pred.grad = None
+
+
+def test_probability_loss_gradients_are_zero_where_clipping_flattens_the_loss():
+    # Below the 1e-15 clip floor, nudging the prediction cannot change the loss.
+    pred = Tensor([1e-16, 0.5], requires_grad=True)
+    target = Tensor([1.0, 1.0])
+    pred.categorical_cross_entropy(target).backward()
+    assert pred.grad is not None
+    np.testing.assert_allclose(pred.grad, [0.0, -2.0])
+
+    pred.grad = None
+    pred.binary_cross_entropy(target).backward()
+    assert pred.grad is not None
+    np.testing.assert_allclose(pred.grad, [0.0, -1.0])
+
+
 def test_cross_entropy_2d_logits_gradcheck():
     assert_gradcheck(
         lambda logits, targets: logits.cross_entropy(targets),

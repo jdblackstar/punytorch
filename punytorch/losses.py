@@ -112,6 +112,18 @@ class CrossEntropyLoss(Operation):
         return grad_logits * np.asarray(grad, dtype=np.float64), None
 
 
+# Probabilities are clipped to [EPSILON, 1 - EPSILON] so log() stays finite. The work is done in
+# float64 because these bounds round to 0 and 1 in float32 and float16.
+EPSILON = 1e-15
+
+
+def _clip_probabilities(y_pred):
+    """Returns the predictions as float64 clipped into the valid range, and a mask of the unclipped ones."""
+    y_pred = np.asarray(y_pred, dtype=np.float64)
+    inside = (y_pred > EPSILON) & (y_pred < 1 - EPSILON)
+    return np.clip(y_pred, EPSILON, 1 - EPSILON), inside
+
+
 class BinaryCrossEntropyLoss(Operation):
     """
     Implements the Binary Cross Entropy loss function for a neural network.
@@ -123,15 +135,13 @@ class BinaryCrossEntropyLoss(Operation):
         Computes the forward pass of the Binary Cross Entropy loss function.
 
         Args:
-            y_pred (Tensor): The predicted values.
-            y_true (Tensor): The true values.
+            y_pred (numpy.ndarray): Predicted probabilities.
+            y_true (numpy.ndarray): Target labels in [0, 1].
 
         Returns:
-            float: The Binary Cross Entropy loss.
+            float: The mean Binary Cross Entropy loss.
         """
-        # Add small epsilon for numerical stability
-        epsilon = 1e-15
-        y_pred_clipped = np.clip(y_pred, epsilon, 1 - epsilon)
+        y_pred_clipped, _ = _clip_probabilities(y_pred)
         loss = -np.mean(y_true * np.log(y_pred_clipped) + (1 - y_true) * np.log(1 - y_pred_clipped))
         return loss
 
@@ -139,6 +149,8 @@ class BinaryCrossEntropyLoss(Operation):
     def backward(context, grad):
         """
         Computes the backward pass of the Binary Cross Entropy loss function for backpropagation.
+
+        Where a prediction was clipped, the loss does not change with it, so its gradient is 0.
 
         Args:
             context: Function context containing y_pred and y_true
@@ -148,9 +160,8 @@ class BinaryCrossEntropyLoss(Operation):
             tuple: Gradients with respect to y_pred and y_true
         """
         y_pred, y_true = context.args
-        epsilon = 1e-15
-        y_pred_clipped = np.clip(y_pred.data, epsilon, 1 - epsilon)
-        grad_pred = (y_pred_clipped - y_true.data) / (y_pred_clipped * (1 - y_pred_clipped))
+        y_pred_clipped, inside = _clip_probabilities(y_pred.data)
+        grad_pred = inside * (y_pred_clipped - y_true.data) / (y_pred_clipped * (1 - y_pred_clipped))
         grad_data = np.asarray(grad, dtype=np.float64)
         return grad_pred * grad_data / y_pred.data.size, None
 
@@ -166,15 +177,13 @@ class CategoricalCrossEntropyLoss(Operation):
         Computes the forward pass of the Categorical Cross Entropy loss function.
 
         Args:
-            y_pred (Tensor): The predicted values.
-            y_true (Tensor): The true values.
+            y_pred (numpy.ndarray): Predicted probabilities.
+            y_true (numpy.ndarray): One-hot target labels.
 
         Returns:
-            float: The Categorical Cross Entropy loss.
+            float: The Categorical Cross Entropy loss, summed over all elements.
         """
-        # Add small epsilon for numerical stability
-        epsilon = 1e-15
-        y_pred_clipped = np.clip(y_pred, epsilon, 1 - epsilon)
+        y_pred_clipped, _ = _clip_probabilities(y_pred)
         loss = -np.sum(y_true * np.log(y_pred_clipped))
         return loss
 
@@ -182,6 +191,8 @@ class CategoricalCrossEntropyLoss(Operation):
     def backward(context, grad):
         """
         Computes the backward pass of the Categorical Cross Entropy loss function for backpropagation.
+
+        Where a prediction was clipped, the loss does not change with it, so its gradient is 0.
 
         Args:
             context: Function context containing y_pred and y_true
@@ -191,8 +202,7 @@ class CategoricalCrossEntropyLoss(Operation):
             tuple: Gradients with respect to y_pred and y_true
         """
         y_pred, y_true = context.args
-        epsilon = 1e-15
-        y_pred_clipped = np.clip(y_pred.data, epsilon, 1 - epsilon)
-        grad_pred = -y_true.data / y_pred_clipped
+        y_pred_clipped, inside = _clip_probabilities(y_pred.data)
+        grad_pred = inside * -y_true.data / y_pred_clipped
         grad_data = np.asarray(grad, dtype=np.float64)
         return grad_pred * grad_data, None
