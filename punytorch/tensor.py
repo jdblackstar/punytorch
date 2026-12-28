@@ -576,8 +576,9 @@ class Tensor:
 
     def _loss(self, loss_op, targets):
         """Applies a loss operation to this tensor's predictions and the targets, which get no gradient."""
-        # Detach the targets so backward never walks into, or frees, a graph that produced them.
-        targets = Tensor.ensure_tensor(targets).detach()
+        # Save a copy of the targets' values: backward then never walks into, or frees, a graph
+        # that produced them, and later changes to the targets cannot change this loss's gradient.
+        targets = Tensor(Tensor.ensure_tensor(targets).data.copy())
         track = Tensor._should_track(self)
         result = Tensor(loss_op.forward(self.data, targets.data), requires_grad=track)
         if track:

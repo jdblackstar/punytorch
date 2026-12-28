@@ -297,6 +297,17 @@ def test_loss_leaves_a_target_graph_untouched():
     np.testing.assert_allclose(source.grad, [2.0, 2.0])
 
 
+def test_loss_gradient_uses_targets_from_the_forward_pass():
+    pred = Tensor([0.7, 0.2, 0.1], requires_grad=True)
+    target = Tensor([1.0, 0.0, 0.0])
+    loss = pred.mse_loss(target)
+    # Changing the target after the forward pass must not change this loss's gradient.
+    target.data -= 1.0
+    loss.backward()
+    assert pred.grad is not None
+    np.testing.assert_allclose(pred.grad, [-0.2, 0.4 / 3, 0.2 / 3])
+
+
 @pytest.mark.parametrize("dtype", [np.float32, np.float16])
 def test_probability_losses_stay_finite_for_exact_zero_and_one(dtype):
     # A float32 sigmoid saturates to exactly 1.0, and 1 - 1e-15 rounds to 1.0 in float32.
