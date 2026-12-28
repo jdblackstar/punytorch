@@ -525,13 +525,64 @@ class Tensor:
             Tensor: Scalar loss value with gradient computation enabled
         """
         from punytorch.losses import CrossEntropyLoss
-        from punytorch.ops import Function
 
-        targets = Tensor.ensure_tensor(targets)
+        return self._loss(CrossEntropyLoss, targets)
+
+    def mse_loss(self, targets):
+        """
+        Computes the mean squared error between this tensor's predictions and targets.
+
+        Args:
+            targets (Tensor): Target values, the same shape as the predictions
+
+        Returns:
+            Tensor: Scalar mean of the squared differences
+        """
+        from punytorch.losses import MSELoss
+
+        return self._loss(MSELoss, targets)
+
+    def binary_cross_entropy(self, targets):
+        """
+        Computes binary cross entropy between predicted probabilities and targets.
+
+        Args:
+            targets (Tensor): Target labels in [0, 1], the same shape as the predictions
+
+        Returns:
+            Tensor: Scalar mean loss over all elements. Predictions are clipped away from
+            0 and 1, so they should be probabilities, such as the output of sigmoid().
+        """
+        from punytorch.losses import BinaryCrossEntropyLoss
+
+        return self._loss(BinaryCrossEntropyLoss, targets)
+
+    def categorical_cross_entropy(self, targets):
+        """
+        Computes categorical cross entropy between predicted probabilities and targets.
+
+        Unlike cross_entropy(), this takes probabilities, such as the output of softmax(),
+        not raw logits.
+
+        Args:
+            targets (Tensor): One-hot encoded target labels
+
+        Returns:
+            Tensor: Scalar loss, summed over all elements rather than averaged
+        """
+        from punytorch.losses import CategoricalCrossEntropyLoss
+
+        return self._loss(CategoricalCrossEntropyLoss, targets)
+
+    def _loss(self, loss_op, targets):
+        """Applies a loss operation to this tensor's predictions and the targets, which get no gradient."""
+        # Save a copy of the targets' values: backward then never walks into, or frees, a graph
+        # that produced them, and later changes to the targets cannot change this loss's gradient.
+        targets = Tensor(Tensor.ensure_tensor(targets).data.copy())
         track = Tensor._should_track(self)
-        result = Tensor(CrossEntropyLoss.forward(self.data, targets.data), requires_grad=track)
+        result = Tensor(loss_op.forward(self.data, targets.data), requires_grad=track)
         if track:
-            result.context = Function(CrossEntropyLoss, self, targets)
+            result.context = Function(loss_op, self, targets)
         return result
 
     """
