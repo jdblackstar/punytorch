@@ -19,11 +19,11 @@ nope
 
 > can it do classification jobs?
 
-only 1, and barely
+only 1, but it's no longer barely: the MNIST example reaches about 97% test accuracy in 10 epochs, about a minute or two on a laptop CPU
 
 > what about computer vision?
 
-punytorch is blind
+it can read handwritten digits through a plain MLP, but there are no convolutions yet, so it's still mostly blind
 
 # Development
 
