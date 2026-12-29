@@ -14,5 +14,9 @@ __pycache__/
 # dataset files
 *.gz
 
+# Example output
+/circle.gif
+/circle.npz
+
 # DO NOT LEAK
 agi_brain_final_v42.tfmodel
